@@ -549,6 +549,7 @@ document.getElementById('createBtn').addEventListener('click', () => {
 
   ME = { tableId, seatIdx: 0, role: 'host', name: hn };
   wsRegister(tableId, 0, state);
+  G = state;
 
   // Build invite UI
   document.getElementById('createBtn').style.display = 'none';
@@ -567,9 +568,10 @@ document.getElementById('createBtn').addEventListener('click', () => {
       </div>`;
   }
 
-  // Listen for players joining
+  // Listen for players joining — also keep G updated
   wsOnState(st => {
     if (!st || st.tableId !== tableId) return;
+    G = st;
     for (let i = 1; i < chosenN; i++) {
       const el = document.getElementById(`ist${i}`);
       if (!el) continue;
@@ -590,17 +592,25 @@ function copyLink(url, btn) {
 }
 
 document.getElementById('launchBtn').addEventListener('click', () => {
-  // Request latest state from server then start
+  if (!ME.tableId) return;
+  // Request latest state then launch
   wsSend({ type: 'register', tableId: ME.tableId, seatIdx: 0, state: null });
-  // Small delay to receive state, then start
-  setTimeout(() => {
-    // If we have G (from listener), use it; otherwise reconstruct
-    if (!G) {
-      toast('Still connecting… try again in a second');
-      return;
+  const btn = document.getElementById('launchBtn');
+  btn.disabled = true;
+  btn.textContent = 'Starting…';
+  // Give server 800ms to respond with state
+  const tryLaunch = (attempts) => {
+    if (G) {
+      startGame(G, ME);
+    } else if (attempts > 0) {
+      setTimeout(() => tryLaunch(attempts - 1), 300);
+    } else {
+      btn.disabled = false;
+      btn.textContent = 'Launch Game →';
+      toast('Could not reach server — try again');
     }
-    startGame(G, ME);
-  }, 600);
+  };
+  setTimeout(() => tryLaunch(5), 300);
 });
 
 // ══════════════════════════════════════════════════════════════════
