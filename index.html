@@ -639,15 +639,19 @@ document.getElementById('joinBtn').addEventListener('click', () => {
   wsSend({ type: 'register', tableId: urlTable, seatIdx: urlSeat, state: null });
 
   // Wait for state to arrive, then mark player as connected
-  const unsub = wsListeners.length;
+  let joined = false;
   wsOnState(st => {
     if (!st || st.tableId !== urlTable) return;
-    if (wsListeners.indexOf(arguments.callee) !== -1) return; // prevent double-fire guard
-    // Mark this seat as connected
-    st.players[urlSeat].name = name;
-    st.players[urlSeat].connected = true;
-    wsPush(urlTable, st);
-    G = st;
+    if (!joined) {
+      joined = true;
+      // Mark this seat as connected
+      st.players[urlSeat].name = name;
+      st.players[urlSeat].connected = true;
+      wsPush(urlTable, st);
+      G = st;
+    } else {
+      G = st;
+    }
 
     // If game already started, go straight in
     if (st.phase !== 'pre-deal') {
