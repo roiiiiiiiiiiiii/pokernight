@@ -10,8 +10,7 @@ const fs   = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 
-const PORT = process.env.PORT || 3000;
-
+const PORT = process.env.PORT || 8080;
 // ── HTTP server (serves index.html) ──────────────────────────────────
 const httpServer = http.createServer((req, res) => {
   const filePath = path.join(__dirname, 'index.html');
