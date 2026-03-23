@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PokerNight</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --felt:#1a4a2e;--felt-l:#1f5535;--felt-d:#0d1f14;
+  --gold:#c9a84c;--gold-l:#e2c97e;--cream:#f5edd6;
+  --red:#c0392b;--blk:#0d0d0d;
+  --dim:rgba(245,237,214,0.5);--brd:rgba(201,168,76,0.3);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--felt-d);color:var(--cream);min-height:100vh;overflow-x:hidden;}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:100vh;}
+.screen.active{display:flex;}
+
+/* SETUP */
+#sSetup{flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 30%,#1f5535,#0a1a0e);padding:1.5rem;}
+#sSetup h1{font-family:'Playfair Display',serif;font-size:clamp(2.4rem,6vw,4.8rem);
+  font-weight:900;color:var(--gold);text-shadow:0 2px 40px rgba(201,168,76,.4);margin-bottom:.2rem;}
+.sub{font-family:'DM Mono',monospace;font-size:.8rem;letter-spacing:.18em;
+  color:var(--dim);margin-bottom:2.5rem;text-transform:uppercase;}
+.card-box{background:rgba(255,255,255,.04);border:1px solid var(--brd);border-radius:18px;
+  padding:2rem 2.5rem;width:100%;max-width:460px;
+  box-shadow:0 0 30px rgba(201,168,76,.12),0 30px 70px rgba(0,0,0,.5);}
+.card-box h2{font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--gold-l);margin-bottom:1.3rem;}
+.f{margin-bottom:.9rem;}
+.f label{display:block;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--dim);margin-bottom:.35rem;font-family:'DM Mono',monospace;}
+.f input,.f select{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--brd);
+  border-radius:9px;padding:.65rem .9rem;color:var(--cream);
+  font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none;transition:border-color .2s;}
+.f input:focus,.f select:focus{border-color:var(--gold);}
+.f select option{background:#1a2e1e;color:var(--cream);}
+.btn-gold{width:100%;margin-top:.8rem;padding:.82rem;
+  background:linear-gradient(135deg,#c9a84c,#9b7b2a);border:none;border-radius:11px;
+  color:var(--blk);font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+  box-shadow:0 4px 18px rgba(201,168,76,.3);}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 7px 24px rgba(201,168,76,.45);}
+.cnt-row{display:flex;gap:.6rem;margin-bottom:.2rem;}
+.cnt{flex:1;padding:.55rem;background:rgba(255,255,255,.04);border:1px solid var(--brd);
+  border-radius:9px;color:var(--cream);font-family:'DM Mono',monospace;font-size:.82rem;
+  cursor:pointer;text-align:center;transition:all .2s;}
+.cnt.on{background:rgba(201,168,76,.2);border-color:var(--gold);color:var(--gold);}
+.divider{height:1px;background:var(--brd);margin:1.5rem 0;}
+
+/* Invite panel */
+#invitePanel{margin-top:1rem;}
+.inv-title{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--dim);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:.7rem;}
+.inv-list{display:flex;flex-direction:column;gap:.45rem;}
+.inv-row{display:flex;align-items:center;gap:.6rem;background:rgba(255,255,255,.03);
+  border:1px solid var(--brd);border-radius:9px;padding:.5rem .75rem;}
+.inv-seat{font-family:'DM Mono',monospace;font-size:.68rem;color:var(--gold);
+  min-width:52px;letter-spacing:.05em;}
+.inv-status{font-family:'DM Mono',monospace;font-size:.65rem;flex:1;}
+.inv-status.waiting{color:var(--dim);}
+.inv-status.joined{color:#4ade80;}
+.copy-link{background:rgba(201,168,76,.12);border:1px solid var(--brd);border-radius:6px;
+  color:var(--gold);font-size:.65rem;padding:.2rem .55rem;cursor:pointer;
+  font-family:'DM Mono',monospace;transition:background .2s;white-space:nowrap;}
+.copy-link:hover{background:rgba(201,168,76,.28);}
+
+/* JOIN screen */
+#sJoin{flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 30%,#1f5535,#0a1a0e);padding:1.5rem;}
+#sJoin .card-box{max-width:380px;}
+.join-info{font-family:'DM Mono',monospace;font-size:.75rem;color:var(--dim);
+  margin-bottom:1rem;line-height:1.7;}
+
+/* LOADING */
+#sLoading{flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 50%,#1f5535,#0a1a0e);}
+.loader-title{font-family:'Playfair Display',serif;font-size:2rem;color:var(--gold);margin-bottom:1rem;}
+.dots span{display:inline-block;width:10px;height:10px;border-radius:50%;
+  background:var(--gold);margin:0 4px;animation:bounce .8s infinite;}
+.dots span:nth-child(2){animation-delay:.15s;}
+.dots span:nth-child(3){animation-delay:.3s;}
+@keyframes bounce{0%,80%,100%{transform:scale(.7);opacity:.5;}40%{transform:scale(1);opacity:1;}}
+
+/* ── GAME ── */
+#sGame{flex-direction:column;background:var(--felt-d);}
+
+.ghdr{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.55rem 1rem;background:rgba(0,0,0,.55);border-bottom:1px solid var(--brd);
+  position:sticky;top:0;z-index:100;}
+.gtitle{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--gold);white-space:nowrap;}
+.gmeta{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--dim);white-space:nowrap;}
+.spc{flex:1;}
+.phase-pill{font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.12em;
+  text-transform:uppercase;padding:.2rem .65rem;border-radius:20px;
+  background:rgba(201,168,76,.12);border:1px solid var(--brd);color:var(--gold);white-space:nowrap;}
+.btn-next{padding:.45rem 1.3rem;border-radius:9px;font-family:'Playfair Display',serif;
+  font-size:.9rem;font-weight:700;cursor:pointer;border:none;
+  background:linear-gradient(135deg,#c9a84c,#9b7b2a);color:var(--blk);
+  box-shadow:0 3px 12px rgba(201,168,76,.3);transition:transform .15s,box-shadow .15s;white-space:nowrap;}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 5px 18px rgba(201,168,76,.45);}
+.btn-next:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.bsm{padding:.34rem .8rem;border-radius:7px;font-size:.7rem;font-family:'DM Mono',monospace;
+  cursor:pointer;border:1px solid var(--brd);background:rgba(255,255,255,.05);color:var(--cream);transition:all .2s;}
+.bsm:hover{background:rgba(255,255,255,.12);}
+.bsm.red{background:rgba(192,57,43,.12);color:#e87367;border-color:rgba(192,57,43,.4);}
+
+/* TABLE */
+.table-wrap{flex:1;display:flex;align-items:center;justify-content:center;
+  padding:1.2rem .8rem;background:radial-gradient(ellipse at 50% 50%,#1f5535 0%,#0d1f14 100%);
+  min-height:380px;}
+.ptable{width:min(760px,95vw);aspect-ratio:1.9/1;
+  background:radial-gradient(ellipse at 50% 50%,#2a6e42 0%,#1a4a2e 60%,#122d1c 100%);
+  border-radius:50%;border:7px solid #3a2006;
+  box-shadow:0 0 0 4px #5a3510,0 0 0 7px #3a2006,0 18px 55px rgba(0,0,0,.7),inset 0 2px 18px rgba(0,0,0,.4);
+  position:relative;display:flex;align-items:center;justify-content:center;}
+
+/* COMMUNITY */
+.comm{display:flex;flex-direction:column;align-items:center;gap:.4rem;z-index:10;}
+.comm-lbl{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.14em;
+  text-transform:uppercase;color:rgba(245,237,214,.3);}
+.comm-cards{display:flex;gap:.3rem;}
+.pot-lbl{font-family:'DM Mono',monospace;font-size:.55rem;color:var(--dim);letter-spacing:.1em;}
+.pot-val{font-family:'Playfair Display',serif;font-size:.92rem;color:var(--gold);}
+
+/* CARDS */
+.card{background:white;border-radius:5px;border:1px solid #ddd;display:flex;
+  align-items:center;justify-content:center;font-family:'DM Mono',monospace;
+  box-shadow:0 2px 7px rgba(0,0,0,.4);position:relative;user-select:none;flex-shrink:0;}
+.csm{width:32px;height:46px;font-size:.65rem;border-radius:4px;}
+.cmd{width:42px;height:60px;font-size:.82rem;}
+.clg{width:50px;height:70px;font-size:.92rem;border-radius:6px;}
+.card.fd{background:linear-gradient(145deg,#1e3f99,#0c1d52 45%,#1e3f99);}
+.card.fd::after{content:'';display:block;width:58%;height:76%;border:2px solid rgba(255,255,255,.1);border-radius:3px;}
+.card.rs{color:var(--red);}
+.card.bs{color:#111;}
+.cc{position:absolute;top:3px;left:3px;display:flex;flex-direction:column;align-items:center;line-height:1.1;}
+.cc .rv{font-size:.72em;font-weight:700;}
+.cc .sv{font-size:.72em;}
+.cm{position:absolute;font-size:1.05em;}
+/* placeholder slot */
+.card-slot{background:rgba(0,0,0,.16);border:1px dashed rgba(255,255,255,.08);box-shadow:none;}
+
+/* SEATS */
+.sc{position:absolute;width:100%;height:100%;top:0;left:0;pointer-events:none;}
+.seat{position:absolute;display:flex;flex-direction:column;align-items:center;
+  gap:.26rem;pointer-events:all;transform:translate(-50%,-50%);}
+.seat[data-s="0"]{left:50%;top:-9%;}
+.seat[data-s="1"]{left:90%;top:50%;}
+.seat[data-s="2"]{left:50%;top:110%;}
+.seat[data-s="3"]{left:10%;top:50%;}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#2a6e42,#1a4a2e);
+  border:2px solid var(--brd);display:flex;align-items:center;justify-content:center;
+  font-size:.95rem;position:relative;box-shadow:0 2px 10px rgba(0,0,0,.5);
+  transition:border-color .3s,box-shadow .3s;}
+.av.trn{border-color:var(--gold);animation:pls 1.5s infinite;}
+.av.fld{opacity:.35;}
+@keyframes pls{0%,100%{box-shadow:0 0 0 3px rgba(201,168,76,.4),0 2px 10px rgba(0,0,0,.5);}
+  50%{box-shadow:0 0 0 7px rgba(201,168,76,.12),0 2px 10px rgba(0,0,0,.5);}}
+.dbtn{width:16px;height:16px;border-radius:50%;background:var(--gold);color:var(--blk);
+  font-size:.46rem;font-weight:700;display:flex;align-items:center;justify-content:center;
+  font-family:'DM Mono',monospace;border:2px solid #fff;position:absolute;bottom:-3px;right:-3px;}
+.sname{font-family:'DM Mono',monospace;font-size:.58rem;color:var(--cream);
+  background:rgba(0,0,0,.65);padding:.07rem .35rem;border-radius:4px;white-space:nowrap;}
+.schips{font-family:'DM Mono',monospace;font-size:.54rem;color:var(--gold);
+  background:rgba(0,0,0,.5);padding:.07rem .3rem;border-radius:4px;}
+.hcards{display:flex;gap:2px;}
+.atag{font-family:'DM Mono',monospace;font-size:.54rem;padding:.07rem .35rem;
+  border-radius:4px;letter-spacing:.05em;}
+.tf{background:rgba(192,57,43,.25);color:#e87367;border:1px solid rgba(192,57,43,.4);}
+.tc{background:rgba(22,163,74,.2);color:#4ade80;border:1px solid rgba(22,163,74,.35);}
+.tl{background:rgba(37,99,235,.22);color:#93c5fd;border:1px solid rgba(37,99,235,.4);}
+.tr{background:rgba(201,168,76,.18);color:var(--gold-l);border:1px solid var(--brd);}
+.ta{background:rgba(220,38,38,.28);color:#fca5a5;border:1px solid rgba(220,38,38,.5);}
+/* empty seat */
+.seat-empty .av{opacity:.35;border-style:dashed;}
+.seat-empty .sname{color:var(--dim);}
+
+/* BOTTOM */
+.bot{background:rgba(6,16,10,.97);border-top:1px solid var(--brd);padding:.75rem 1rem;}
+.tabs{display:flex;gap:.35rem;margin-bottom:.72rem;}
+.tab{padding:.3rem .75rem;border-radius:7px;font-family:'DM Mono',monospace;font-size:.66rem;
+  cursor:pointer;border:1px solid var(--brd);background:rgba(255,255,255,.03);
+  color:var(--dim);transition:all .2s;}
+.tab.on{background:rgba(201,168,76,.16);color:var(--gold);border-color:var(--gold);}
+.pane{display:none;}
+.pane.on{display:block;}
+
+/* MY CARDS */
+.mcrow{display:flex;align-items:center;gap:.75rem;margin-bottom:.6rem;flex-wrap:wrap;}
+.mclbl{font-family:'DM Mono',monospace;font-size:.58rem;color:var(--dim);
+  letter-spacing:.1em;text-transform:uppercase;}
+.mcc{display:flex;gap:.3rem;}
+.htag{font-family:'Playfair Display',serif;font-size:.78rem;color:var(--gold-l);
+  background:rgba(201,168,76,.1);border:1px solid var(--brd);
+  padding:.16rem .5rem;border-radius:6px;}
+
+/* ACTIONS */
+.arow{display:flex;gap:.42rem;align-items:center;flex-wrap:wrap;}
+.ab{padding:.44rem .95rem;border-radius:8px;font-family:'DM Mono',monospace;
+  font-size:.76rem;cursor:pointer;border:1px solid;transition:all .16s;font-weight:500;}
+.ab.fold{background:rgba(192,57,43,.12);color:#e87367;border-color:rgba(192,57,43,.4);}
+.ab.fold:hover{background:rgba(192,57,43,.24);}
+.ab.check{background:rgba(22,163,74,.12);color:#4ade80;border-color:rgba(22,163,74,.35);}
+.ab.check:hover{background:rgba(22,163,74,.22);}
+.ab.call{background:rgba(37,99,235,.14);color:#93c5fd;border-color:rgba(37,99,235,.4);}
+.ab.call:hover{background:rgba(37,99,235,.26);}
+.ab.raise{background:rgba(201,168,76,.14);color:var(--gold-l);border-color:var(--brd);}
+.ab.raise:hover{background:rgba(201,168,76,.25);}
+.ab.allin{background:rgba(220,38,38,.14);color:#fca5a5;border-color:rgba(220,38,38,.4);}
+.ab.allin:hover{background:rgba(220,38,38,.26);}
+.ab:disabled{opacity:.27;cursor:not-allowed;}
+.rwrap{display:flex;align-items:center;gap:.36rem;}
+.rwrap input[type=range]{width:84px;accent-color:var(--gold);}
+.rval{font-family:'DM Mono',monospace;font-size:.74rem;color:var(--gold-l);min-width:40px;}
+
+/* HOST overview */
+.hovw{display:flex;flex-wrap:wrap;gap:.5rem;}
+.ppeek{background:rgba(255,255,255,.04);border:1px solid var(--brd);border-radius:9px;
+  padding:.45rem .65rem;display:flex;flex-direction:column;gap:.22rem;min-width:148px;}
+.ppeek.fld{opacity:.4;}
+.pp-top{display:flex;align-items:center;gap:.45rem;}
+.pp-nm{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--cream);flex:1;}
+.pp-ch{font-family:'DM Mono',monospace;font-size:.58rem;color:var(--gold);}
+.pp-cc{display:flex;gap:3px;}
+.pp-hnd{font-family:'DM Mono',monospace;font-size:.56rem;color:var(--dim);}
+
+/* LOG */
+.logarea{height:82px;overflow-y:auto;background:rgba(0,0,0,.3);border-radius:8px;
+  padding:.4rem .6rem;font-family:'DM Mono',monospace;font-size:.64rem;
+  color:var(--dim);border:1px solid var(--brd);}
+.logarea::-webkit-scrollbar{width:3px;}
+.logarea::-webkit-scrollbar-thumb{background:var(--brd);border-radius:2px;}
+.le{padding:.06rem 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.le.hi{color:var(--gold-l);}
+
+/* WINNER */
+#wo{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.82);
+  align-items:center;justify-content:center;}
+#wo.on{display:flex;}
+.wbox{background:radial-gradient(ellipse,#2a6e42,#1a4a2e);border:2px solid var(--gold);
+  border-radius:18px;padding:2rem 2.6rem;text-align:center;max-width:340px;
+  animation:pop .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.wbox h2{font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--gold);margin-bottom:.3rem;}
+.wnm{font-size:1.25rem;color:var(--cream);margin-bottom:.15rem;}
+.wcc{display:flex;gap:.35rem;justify-content:center;margin:.5rem 0;}
+.whnd{font-family:'DM Mono',monospace;font-size:.76rem;color:var(--dim);margin-bottom:.25rem;}
+.wpot{font-family:'Playfair Display',serif;font-size:1.05rem;color:var(--gold-l);margin-bottom:1.2rem;}
+
+/* TOAST */
+#toast{position:fixed;bottom:1.8rem;left:50%;transform:translateX(-50%) translateY(110px);
+  background:rgba(201,168,76,.96);color:var(--blk);padding:.48rem 1.2rem;border-radius:9px;
+  font-family:'DM Mono',monospace;font-size:.76rem;font-weight:500;z-index:9999;
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1);pointer-events:none;}
+#toast.on{transform:translateX(-50%) translateY(0);}
+
+/* Role badge */
+.role-badge{font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.1em;
+  text-transform:uppercase;padding:.18rem .6rem;border-radius:20px;white-space:nowrap;}
+.rb-host{background:rgba(201,168,76,.2);border:1px solid var(--brd);color:var(--gold);}
+.rb-player{background:rgba(37,99,235,.18);border:1px solid rgba(37,99,235,.4);color:#93c5fd;}
+
+/* Waiting overlay */
+#waiting{display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.7);
+  align-items:center;justify-content:center;}
+#waiting.on{display:flex;}
+.wait-box{background:rgba(18,35,22,.95);border:1px solid var(--brd);border-radius:16px;
+  padding:2rem 2.5rem;text-align:center;max-width:300px;}
+.wait-box h3{font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--gold);margin-bottom:.5rem;}
+.wait-box p{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--dim);line-height:1.7;}
+
+@media(max-width:580px){
+  .seat[data-s="0"]{left:50%;top:-5%;}
+  .seat[data-s="1"]{left:92%;top:50%;}
+  .seat[data-s="2"]{left:50%;top:105%;}
+  .seat[data-s="3"]{left:8%;top:50%;}
+  .ptable{aspect-ratio:1.2/1;}
+  .clg{width:40px;height:57px;}
+  .bot{padding:.6rem .8rem;}
+  .card-box{padding:1.5rem 1.6rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- SETUP (host creates table) -->
+<div id="sSetup" class="screen">
+  <h1>♠ PokerNight</h1>
+  <p class="sub">Real-time · Private Table · Up to 4 Players</p>
+  <div class="card-box">
+    <h2>Create Table</h2>
+    <div class="f"><label>Your Name (Host)</label>
+      <input id="hname" type="text" placeholder="e.g. Marco" maxlength="14"/></div>
+    <div class="f"><label>Number of Players (incl. you)</label>
+      <div class="cnt-row" id="cbtns">
+        <div class="cnt" data-n="2">2</div>
+        <div class="cnt on" data-n="3">3</div>
+        <div class="cnt" data-n="4">4</div>
+      </div>
+    </div>
+    <div class="f"><label>Starting Chips</label>
+      <select id="schips">
+        <option value="500">500</option><option value="1000" selected>1,000</option>
+        <option value="2000">2,000</option><option value="5000">5,000</option>
+      </select></div>
+    <div class="f"><label>Blinds (Small / Big)</label>
+      <select id="sblinds">
+        <option value="5/10">5 / 10</option><option value="10/20" selected>10 / 20</option>
+        <option value="25/50">25 / 50</option><option value="50/100">50 / 100</option>
+      </select></div>
+    <button class="btn-gold" id="createBtn">Create Table →</button>
+    <div id="invitePanel" style="display:none">
+      <div class="divider"></div>
+      <div class="inv-title">Share these links with your players</div>
+      <div class="inv-list" id="invList"></div>
+      <button class="btn-gold" id="launchBtn" style="margin-top:1rem">Launch Game →</button>
+    </div>
+  </div>
+</div>
+
+<!-- JOIN (player opens link) -->
+<div id="sJoin" class="screen">
+  <div class="card-box">
+    <h2>♠ Join Table</h2>
+    <div class="join-info" id="joinInfo">Loading table info...</div>
+    <div class="f"><label>Your Name</label>
+      <input id="jname" type="text" placeholder="Your name" maxlength="14"/></div>
+    <button class="btn-gold" id="joinBtn">Join Table →</button>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="sLoading" class="screen">
+  <div class="loader-title">Connecting...</div>
+  <div class="dots"><span></span><span></span><span></span></div>
+</div>
+
+<!-- GAME -->
+<div id="sGame" class="screen">
+  <div class="ghdr">
+    <div>
+      <div class="gtitle">♠ PokerNight</div>
+      <div class="gmeta" id="gmeta"></div>
+    </div>
+    <div id="roleBadge"></div>
+    <div class="spc"></div>
+    <div class="phase-pill" id="ppill">PRE-DEAL</div>
+    <button class="btn-next" id="btnNext" style="display:none">Deal →</button>
+    <button class="bsm red" id="btnLeave">Leave</button>
+  </div>
+
+  <div class="table-wrap">
+    <div class="ptable">
+      <div class="sc" id="sc"></div>
+      <div class="comm">
+        <div class="comm-lbl">Community Cards</div>
+        <div class="comm-cards" id="commCards"></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:.1rem;margin-top:.18rem">
+          <div class="pot-lbl">POT</div>
+          <div class="pot-val" id="potVal">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bot">
+    <div class="tabs" id="tabs">
+      <div class="tab on" data-t="action">Action</div>
+      <div class="tab" data-t="hostview" id="tabHostView" style="display:none">Host View 👁</div>
+      <div class="tab" data-t="log">Log</div>
+    </div>
+    <div class="pane on" id="pane-action">
+      <div class="mcrow">
+        <div class="mclbl" id="myCardsLabel">Your Hand</div>
+        <div class="mcc" id="myCards"></div>
+        <div class="htag" id="htag" style="display:none"></div>
+      </div>
+      <div class="arow" id="arow">
+        <button class="ab fold" id="aFold">Fold</button>
+        <button class="ab check" id="aCheck">Check</button>
+        <button class="ab call" id="aCall">Call</button>
+        <div class="rwrap">
+          <button class="ab raise" id="aRaise">Raise</button>
+          <input type="range" id="rsl" min="20" max="2000" step="10" value="40"/>
+          <span class="rval" id="rval">40</span>
+        </div>
+        <button class="ab allin" id="aAI">All In</button>
+      </div>
+    </div>
+    <div class="pane" id="pane-hostview">
+      <div class="hovw" id="hovw"></div>
+    </div>
+    <div class="pane" id="pane-log">
+      <div class="logarea" id="la"></div>
+    </div>
+  </div>
+</div>
+
+<!-- WINNER -->
+<div id="wo">
+  <div class="wbox">
+    <h2>🏆 Winner!</h2>
+    <div class="wnm" id="wnm"></div>
+    <div class="wcc" id="wcc"></div>
+    <div class="whnd" id="whnd"></div>
+    <div class="wpot" id="wpot"></div>
+    <button class="btn-gold" id="wclose" style="width:auto;padding:.56rem 1.8rem">Continue</button>
+  </div>
+</div>
+
+<!-- WAITING -->
+<div id="waiting">
+  <div class="wait-box">
+    <h3>⏳ Waiting...</h3>
+    <p id="waitMsg">Waiting for host to start the hand.</p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+//  FIREBASE CONFIG  (free Realtime DB — no auth required for this demo)
+//  Uses a public demo project. For production replace with your own.
+// ════════════════════════════════════════════════════════════════════
+const FB_CONFIG = {
+  apiKey: "AIzaSyD1example_replace_with_yours",
+  authDomain: "pokernight-demo.firebaseapp.com",
+  databaseURL: "https://pokernight-demo-default-rtdb.firebaseio.com",
+  projectId: "pokernight-demo",
+  storageBucket: "pokernight-demo.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef"
+};
+
+// ── Polyfill: use localStorage sync as fallback when Firebase isn't configured ──
+// This lets the game work in same-browser multi-tab mode without a real Firebase key.
+// Replace FB_CONFIG above with real credentials for cross-device play.
+
+const USE_FIREBASE = false; // set true after adding real FB credentials above
+
+let db = null;
+if (USE_FIREBASE) {
+  firebase.initializeApp(FB_CONFIG);
+  db = firebase.database();
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  SYNC ENGINE
+//
+//  Mode 1 (default):  localStorage + BroadcastChannel
+//    → Works across tabs on the SAME browser/device. No server needed.
+//
+//  Mode 2: WebSocket server (node server.js)
+//    → Works across ANY device on the same network (or internet via ngrok).
+//    → Set USE_WS = true and WS_URL to your server address.
+//
+//  Mode 3: Firebase
+//    → Works globally. Set USE_FIREBASE = true + real FB_CONFIG above.
+// ════════════════════════════════════════════════════════════════════
+
+const USE_WS = true;                     // ← set true when using server.js
+const WS_URL = `ws://${location.hostname}:3000`; // auto-uses current host
+
+// ── WebSocket client ─────────────────────────────────────────────────
+let ws = null;
+const wsListeners = [];
+let wsReady = false;
+let wsQueue = [];
+
+function wsConnect(tableId, seatIdx, initState) {
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    wsReady = true;
+    ws.send(JSON.stringify({ type: 'register', tableId, seatIdx, state: initState || null }));
+    wsQueue.forEach(m => ws.send(m));
+    wsQueue = [];
+  };
+  ws.onmessage = e => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'state') {
+        // cache locally too
+        localStorage.setItem(`pn_${tableId}`, JSON.stringify(msg.state));
+        wsListeners.forEach(fn => fn(msg.state));
+      }
+    } catch {}
+  };
+  ws.onclose = () => { wsReady = false; setTimeout(() => wsConnect(tableId, seatIdx, null), 2000); };
+}
+
+function wsSend(data) {
+  const str = JSON.stringify(data);
+  if (ws && wsReady) ws.send(str);
+  else wsQueue.push(str);
+}
+
+// ── BroadcastChannel (same-browser fallback) ─────────────────────────
+const BC = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('pokernight') : null;
+
+// ── Unified API ──────────────────────────────────────────────────────
+function syncWrite(tableId, data) {
+  localStorage.setItem(`pn_${tableId}`, JSON.stringify(data));
+  if (USE_WS) {
+    wsSend({ type: 'push', tableId, state: data });
+  } else {
+    BC && BC.postMessage({ tableId, data });
+    if (USE_FIREBASE && db) db.ref(`tables/${tableId}`).set(data);
+  }
+}
+
+function syncRead(tableId) {
+  const raw = localStorage.getItem(`pn_${tableId}`);
+  return raw ? JSON.parse(raw) : null;
+}
+
+function syncListen(tableId, cb) {
+  if (USE_WS) {
+    wsListeners.push(cb);
+    return;
+  }
+  // BroadcastChannel
+  if (BC) BC.onmessage = e => { if (e.data.tableId === tableId) cb(e.data.data); };
+  // Firebase
+  if (USE_FIREBASE && db) db.ref(`tables/${tableId}`).on('value', snap => { if(snap.val()) cb(snap.val()); });
+  // localStorage polling fallback
+  let last = '';
+  setInterval(() => {
+    const raw = localStorage.getItem(`pn_${tableId}`);
+    if (raw && raw !== last) { last = raw; try { cb(JSON.parse(raw)); } catch(e){} }
+  }, 300);
+}
+
+function syncInit(tableId, seatIdx, initState) {
+  if (USE_WS) wsConnect(tableId, seatIdx, initState);
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════════════════════════════════════
+const SUITS=['♠','♥','♦','♣'],RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const RED=new Set(['♥','♦']),EMOJIS=['🎩','🦁','🐯','🦊'];
+const HNAMES=['High Card','One Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush','Royal Flush'];
+const PLBL={'pre-deal':'PRE-DEAL','pre-flop':'PRE-FLOP','flop':'FLOP','turn':'TURN','river':'RIVER','showdown':'SHOWDOWN'};
+const NLBL={'pre-deal':'Deal →','pre-flop':'Flop →','flop':'Turn →','turn':'River →','river':'Showdown →','showdown':'New Hand →'};
+
+// ════════════════════════════════════════════════════════════════════
+//  SESSION
+// ════════════════════════════════════════════════════════════════════
+let ME = { tableId: null, seatIdx: null, role: null, name: null };
+// role: 'host' | 'player'
+
+// ════════════════════════════════════════════════════════════════════
+//  URL PARSING
+// ════════════════════════════════════════════════════════════════════
+const params = new URLSearchParams(location.search);
+const urlTable = params.get('t');
+const urlSeat  = params.get('s') !== null ? parseInt(params.get('s')) : null;
+
+// ════════════════════════════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  if (urlTable && urlSeat !== null) {
+    // Someone followed a player invite link
+    show('sJoin');
+    loadJoinScreen(urlTable, urlSeat);
+  } else {
+    show('sSetup');
+    buildSetupUI();
+  }
+});
+
+// ════════════════════════════════════════════════════════════════════
+//  SETUP SCREEN
+// ════════════════════════════════════════════════════════════════════
+let chosenN = 3;
+function buildSetupUI() {
+  document.querySelectorAll('.cnt').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.cnt').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on'); chosenN = +b.dataset.n;
+    });
+  });
+}
+
+document.getElementById('createBtn').addEventListener('click', () => {
+  const hn = document.getElementById('hname').value.trim() || 'Host';
+  const chips = +document.getElementById('schips').value;
+  const [sbS,bbS] = document.getElementById('sblinds').value.split('/');
+  const tableId = randId();
+  ME = { tableId, seatIdx: 0, role: 'host', name: hn };
+
+  // Build initial state
+  const players = [];
+  for (let i = 0; i < chosenN; i++) {
+    players.push({
+      name: i === 0 ? hn : '',
+      emoji: EMOJIS[i],
+      chips, cards: [], bet: 0,
+      folded: false, allIn: false, lastAction: null,
+      connected: i === 0
+    });
+  }
+  const state = {
+    tableId, numPlayers: chosenN,
+    blinds: { sb: +sbS, bb: +bbS },
+    startChips: chips,
+    players,
+    community: [], pot: 0,
+    phase: 'pre-deal', dealerIdx: 0,
+    currentTurn: -1, currentBet: 0,
+    log: [],
+    createdAt: Date.now()
+  };
+  syncWrite(tableId, state);
+  syncInit(tableId, 0, state);
+
+  // Show invite links
+  document.getElementById('createBtn').style.display = 'none';
+  document.getElementById('invitePanel').style.display = 'block';
+  const base = location.href.split('?')[0];
+  const il = document.getElementById('invList');
+  il.innerHTML = '';
+  for (let i = 1; i < chosenN; i++) {
+    const link = `${base}?t=${tableId}&s=${i}`;
+    il.innerHTML += `<div class="inv-row">
+      <span class="inv-seat">SEAT ${i+1}</span>
+      <span class="inv-status waiting" id="inv-status-${i}">⏳ waiting to join</span>
+      <button class="copy-link" onclick="copyLink('${link}',this)">Copy Link</button>
+    </div>`;
+  }
+
+  // Poll for player connections
+  syncListen(tableId, st => {
+    for (let i = 1; i < chosenN; i++) {
+      const el = document.getElementById(`inv-status-${i}`);
+      if (!el) continue;
+      const p = st.players[i];
+      if (p && p.connected && p.name) {
+        el.className = 'inv-status joined';
+        el.textContent = `✓ ${p.name} joined`;
+      }
+    }
+  });
+});
+
+function copyLink(url, btn) {
+  navigator.clipboard.writeText(url).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy Link', 1800);
+  }).catch(() => {
+    prompt('Share this link:', url);
+  });
+}
+
+document.getElementById('launchBtn').addEventListener('click', () => {
+  const state = syncRead(ME.tableId);
+  if (!state) return;
+  startGame(state, ME);
+});
+
+// ════════════════════════════════════════════════════════════════════
+//  JOIN SCREEN
+// ════════════════════════════════════════════════════════════════════
+function loadJoinScreen(tableId, seatIdx) {
+  show('sLoading');
+  // Wait for table data
+  let found = false;
+  const tryLoad = () => {
+    const state = syncRead(tableId);
+    if (state) {
+      found = true;
+      show('sJoin');
+      document.getElementById('joinInfo').innerHTML =
+        `Table ID: <b>${tableId}</b><br>Seat: <b>${seatIdx+1} of ${state.numPlayers}</b><br>Blinds: <b>${state.blinds.sb}/${state.blinds.bb}</b><br>Starting chips: <b>${state.startChips}</b>`;
+    } else if (!found) {
+      setTimeout(tryLoad, 500);
+    }
+  };
+  setTimeout(tryLoad, 300);
+}
+
+document.getElementById('joinBtn').addEventListener('click', () => {
+  const name = document.getElementById('jname').value.trim();
+  if (!name) { toast('Enter your name'); return; }
+  show('sLoading');
+
+  const state = syncRead(urlTable);
+  if (!state) { toast('Table not found!'); show('sJoin'); return; }
+
+  // Register player
+  state.players[urlSeat].name = name;
+  state.players[urlSeat].connected = true;
+  syncWrite(urlTable, state);
+
+  ME = { tableId: urlTable, seatIdx: urlSeat, role: 'player', name };
+  syncInit(urlTable, urlSeat, null);
+  // Wait for host to start
+  waitForGame(urlTable);
+});
+
+function waitForGame(tableId) {
+  show('sLoading');
+  syncListen(tableId, state => {
+    if (state && state.phase !== 'pre-deal') {
+      startGame(state, ME);
+    } else if (state) {
+      // still in lobby, show waiting
+      show('sLoading');
+    }
+  });
+  // Check immediately too
+  const s = syncRead(tableId);
+  if (s && s.phase !== 'pre-deal') startGame(s, ME);
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  GAME
+// ════════════════════════════════════════════════════════════════════
+let G = null; // local mirror of state
+
+function startGame(initState, session) {
+  G = JSON.parse(JSON.stringify(initState));
+  ME = session;
+  show('sGame');
+  setupGameUI();
+  renderAll();
+
+  // Listen for state changes from server/other players
+  syncListen(ME.tableId, newState => {
+    G = JSON.parse(JSON.stringify(newState));
+    renderAll();
+    // If winner just determined, show overlay
+    if (G._winner && !document.getElementById('wo').classList.contains('on')) {
+      showWinner(G._winner);
+    }
+  });
+}
+
+function setupGameUI() {
+  // Show/hide host controls
+  const isHost = ME.role === 'host';
+  document.getElementById('btnNext').style.display = isHost ? 'inline-flex' : 'none';
+  document.getElementById('tabHostView').style.display = isHost ? 'block' : 'none';
+  // Role badge
+  const rb = document.getElementById('roleBadge');
+  rb.innerHTML = isHost
+    ? `<span class="role-badge rb-host">👁 Host</span>`
+    : `<span class="role-badge rb-player">Seat ${ME.seatIdx + 1}</span>`;
+  // Meta
+  document.getElementById('gmeta').textContent =
+    `Blinds ${G.blinds.sb}/${G.blinds.bb} · ${G.numPlayers} Players`;
+  // Tabs
+  document.getElementById('tabs').addEventListener('click', e => {
+    const t = e.target.closest('.tab'); if (!t) return;
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    document.getElementById('pane-'+t.dataset.t).classList.add('on');
+  });
+  // Next button (host only)
+  document.getElementById('btnNext').addEventListener('click', hostAdvance);
+  // Action buttons
+  document.getElementById('aFold').addEventListener('click',()=>doAction('fold'));
+  document.getElementById('aCheck').addEventListener('click',()=>doAction('check'));
+  document.getElementById('aCall').addEventListener('click',()=>doAction('call'));
+  document.getElementById('aRaise').addEventListener('click',()=>doAction('raise'));
+  document.getElementById('aAI').addEventListener('click',()=>doAction('allin'));
+  document.getElementById('rsl').addEventListener('input',function(){document.getElementById('rval').textContent=this.value;});
+  // Leave
+  document.getElementById('btnLeave').addEventListener('click',()=>{if(confirm('Leave table?'))location.href=location.pathname;});
+  // Winner close
+  document.getElementById('wclose').addEventListener('click',()=>{
+    document.getElementById('wo').classList.remove('on');
+    if(ME.role==='host'){
+      hostNewHand();
+    }
+  });
+}
+
+// ── HOST ADVANCE ────────────────────────────────────────────────────
+function hostAdvance() {
+  const state = syncRead(ME.tableId);
+  if (!state) return;
+  G = state;
+  if(G.phase==='pre-deal') hostDeal();
+  else if(G.phase==='pre-flop') hostFlop();
+  else if(G.phase==='flop') hostTurn();
+  else if(G.phase==='turn') hostRiver();
+  else if(G.phase==='river') hostShowdown();
+  else if(G.phase==='showdown') hostNewHand();
+  pushState();
+}
+
+function hostDeal() {
+  G.deck = shuffle(buildDeck());
+  G.community = []; G.pot = 0; G.currentBet = G.blinds.bb;
+  G.players.forEach(p=>{ p.cards=[]; p.bet=0; p.folded=false; p.allIn=false; p.lastAction=null; });
+  for(let r=0;r<2;r++) for(let i=0;i<G.numPlayers;i++) G.players[i].cards.push(G.deck.pop());
+  const si=(G.dealerIdx+1)%G.numPlayers, bi=(G.dealerIdx+2)%G.numPlayers;
+  const sp=G.players[si], bp=G.players[bi];
+  const sa=Math.min(G.blinds.sb,sp.chips), ba=Math.min(G.blinds.bb,bp.chips);
+  sp.chips-=sa; sp.bet=sa; G.pot+=sa;
+  bp.chips-=ba; bp.bet=ba; G.pot+=ba;
+  G.currentTurn=(bi+1)%G.numPlayers; G.phase='pre-flop'; G._winner=null;
+  addLog(G,'── New Hand ──',true);
+  addLog(G,`🃏 Dealt. ${sp.name} posts ${sa}sb · ${bp.name} posts ${ba}bb`);
+}
+function hostFlop(){
+  G.community.push(G.deck.pop(),G.deck.pop(),G.deck.pop());
+  G.phase='flop'; G.currentBet=0;
+  G.players.forEach(p=>{p.bet=0;p.lastAction=null;});
+  G.currentTurn=firstActive(G,(G.dealerIdx+1)%G.numPlayers);
+  addLog(G,'🂠 Flop');
+}
+function hostTurn(){
+  G.community.push(G.deck.pop()); G.phase='turn'; G.currentBet=0;
+  G.players.forEach(p=>{p.bet=0;p.lastAction=null;});
+  G.currentTurn=firstActive(G,(G.dealerIdx+1)%G.numPlayers);
+  addLog(G,'🂠 Turn');
+}
+function hostRiver(){
+  G.community.push(G.deck.pop()); G.phase='river'; G.currentBet=0;
+  G.players.forEach(p=>{p.bet=0;p.lastAction=null;});
+  G.currentTurn=firstActive(G,(G.dealerIdx+1)%G.numPlayers);
+  addLog(G,'🂠 River');
+}
+function hostShowdown(){
+  G.phase='showdown'; G.currentTurn=-1;
+  const act=G.players.filter(p=>!p.folded&&p.cards.length);
+  let bs=-1, winner=null;
+  act.forEach(p=>{const s=hScore([...p.cards,...G.community]);if(s>bs){bs=s;winner=p;}});
+  if(winner){
+    winner.chips+=G.pot;
+    const hn=hName([...winner.cards,...G.community]);
+    addLog(G,`🏆 ${winner.emoji} ${winner.name} wins ${G.pot} with ${hn}!`,true);
+    G._winner={ name:winner.name, emoji:winner.emoji, hand:hn, pot:G.pot, cards:winner.cards };
+    G.pot=0;
+  }
+}
+function hostNewHand(){
+  G._winner=null;
+  G.dealerIdx=(G.dealerIdx+1)%G.numPlayers;
+  G.players.forEach(p=>{p.cards=[];p.bet=0;p.folded=false;p.allIn=false;p.lastAction=null;});
+  G.community=[]; G.pot=0; G.currentTurn=-1; G.currentBet=0; G.phase='pre-deal';
+  addLog(G,'── Shuffle up & deal ──',true);
+  pushState();
+}
+
+function pushState() { syncWrite(ME.tableId, G); }
+
+// ── PLAYER ACTION ───────────────────────────────────────────────────
+function doAction(type) {
+  // Read fresh state
+  const state = syncRead(ME.tableId);
+  if (!state) return;
+  G = state;
+  const idx = ME.seatIdx;
+  const p = G.players[idx];
+  if (!p || p.folded || p.allIn) return;
+  if (G.phase === 'pre-deal' || G.phase === 'showdown') return;
+
+  switch(type) {
+    case 'fold': p.folded=true; p.lastAction=null; addLog(G,`${p.emoji} ${p.name} folds`); break;
+    case 'check':
+      if(G.currentBet>p.bet){toast('Cannot check — there is a bet!');return;}
+      p.lastAction='check'; addLog(G,`${p.emoji} ${p.name} checks`); break;
+    case 'call': {
+      const a=Math.min(G.currentBet-p.bet,p.chips);
+      p.chips-=a;G.pot+=a;p.bet+=a;p.lastAction='call';
+      addLog(G,`${p.emoji} ${p.name} calls ${a}`); break;
+    }
+    case 'raise': {
+      const t=+document.getElementById('rsl').value;
+      const a=Math.min(t-p.bet,p.chips);
+      if(a<=0){toast('Not enough chips');return;}
+      p.chips-=a;G.pot+=a;p.bet+=a;G.currentBet=p.bet;p.lastAction='raise';
+      addLog(G,`${p.emoji} ${p.name} raises to ${p.bet}`); break;
+    }
+    case 'allin': {
+      const a=p.chips;p.bet+=a;G.pot+=a;p.chips=0;p.allIn=true;
+      G.currentBet=Math.max(G.currentBet,p.bet);p.lastAction=null;
+      addLog(G,`🔥 ${p.emoji} ${p.name} ALL IN (${a})`); break;
+    }
+  }
+  // Advance turn
+  let n=(idx+1)%G.numPlayers, l=0;
+  while((G.players[n].folded||G.players[n].allIn)&&l<G.numPlayers){n=(n+1)%G.numPlayers;l++;}
+  G.currentTurn=n;
+  pushState();
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════════════════════════
+function renderAll() {
+  if (!G) return;
+  renderPhaseUI();
+  renderSeats();
+  renderComm();
+  renderMyCards();
+  renderActions();
+  renderHostView();
+  renderLog();
+  if (G._winner && !document.getElementById('wo').classList.contains('on')) {
+    showWinner(G._winner);
+  }
+}
+
+function renderPhaseUI() {
+  document.getElementById('ppill').textContent = PLBL[G.phase] || G.phase.toUpperCase();
+  const nb = document.getElementById('btnNext');
+  nb.textContent = NLBL[G.phase] || 'Next →';
+  nb.disabled = false;
+}
+
+function renderSeats() {
+  const sc = document.getElementById('sc'); sc.innerHTML = '';
+  G.players.forEach((p, i) => {
+    // Visibility: host sees all face-up. Players see only their own cards face-up.
+    const faceUp = (ME.role === 'host') || (ME.seatIdx === i) || (G.phase === 'showdown');
+    const seat = document.createElement('div');
+    seat.className = 'seat' + (!p.connected ? ' seat-empty' : '');
+    seat.dataset.s = i;
+
+    const av = document.createElement('div');
+    av.className = 'av' + (G.currentTurn===i?' trn':'') + (p.folded?' fld':'');
+    av.innerHTML = `<span>${p.emoji||'?'}</span>`;
+    if (G.dealerIdx === i) av.innerHTML += `<div class="dbtn">D</div>`;
+    seat.appendChild(av);
+
+    // Hole cards
+    if (p.cards && p.cards.length) {
+      const hc = document.createElement('div'); hc.className = 'hcards';
+      p.cards.forEach(c => hc.appendChild(mkCard(c, !faceUp, 'csm')));
+      seat.appendChild(hc);
+    }
+
+    const nm = document.createElement('div'); nm.className = 'sname';
+    nm.textContent = p.name || `Seat ${i+1}`;
+    const ch = document.createElement('div'); ch.className = 'schips';
+    ch.textContent = p.connected ? `🪙${p.chips}` : '⏳ empty';
+    seat.appendChild(nm); seat.appendChild(ch);
+
+    if (p.folded) seat.insertAdjacentHTML('beforeend','<div class="atag tf">FOLDED</div>');
+    else if (p.allIn) seat.insertAdjacentHTML('beforeend','<div class="atag ta">ALL IN</div>');
+    else if (p.lastAction) {
+      const m={check:'tc',call:'tl',raise:'tr'};
+      seat.insertAdjacentHTML('beforeend',`<div class="atag ${m[p.lastAction]||''}">${p.lastAction.toUpperCase()}</div>`);
+    }
+    sc.appendChild(seat);
+  });
+}
+
+function renderComm() {
+  const cc = document.getElementById('commCards'); cc.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const c = G.community && G.community[i];
+    if (c) { cc.appendChild(mkCard(c, false, 'clg')); }
+    else {
+      const e = document.createElement('div');
+      e.className = 'card clg card-slot'; cc.appendChild(e);
+    }
+  }
+  document.getElementById('potVal').textContent = (G.pot||0).toLocaleString();
+}
+
+function renderMyCards() {
+  const mc = document.getElementById('myCards'); mc.innerHTML = '';
+  const ht = document.getElementById('htag');
+  const lbl = document.getElementById('myCardsLabel');
+
+  if (ME.role === 'host') {
+    lbl.textContent = 'Host View';
+    ht.style.display = 'none'; return;
+  }
+  lbl.textContent = 'Your Hand';
+  const p = G.players[ME.seatIdx];
+  if (!p || !p.cards || !p.cards.length) { ht.style.display='none'; return; }
+  p.cards.forEach(c => mc.appendChild(mkCard(c, false, 'clg')));
+  const str = hName([...p.cards, ...(G.community||[])]);
+  ht.textContent = str; ht.style.display = 'block';
+}
+
+function renderActions() {
+  const isMe = ME.role === 'player';
+  const p = isMe ? G.players[ME.seatIdx] : null;
+  const canAct = isMe && p && !p.folded && !p.allIn
+    && G.phase !== 'pre-deal' && G.phase !== 'showdown';
+  const hasBet = G.currentBet > (p?.bet||0);
+
+  document.getElementById('aFold').disabled = !canAct;
+  document.getElementById('aCheck').disabled = !canAct || hasBet;
+  document.getElementById('aCall').disabled = !canAct || !hasBet;
+  document.getElementById('aRaise').disabled = !canAct;
+  document.getElementById('aAI').disabled = !canAct;
+  document.getElementById('aCall').textContent = (canAct && hasBet)
+    ? `Call ${G.currentBet - (p?.bet||0)}` : 'Call';
+
+  const sl = document.getElementById('rsl');
+  if (p) { sl.max = p.chips; sl.min = G.blinds.bb*2; sl.value = Math.min(G.blinds.bb*2, p.chips); }
+  document.getElementById('rval').textContent = sl.value;
+
+  // Show "waiting" banner for players when it's not their turn
+  const isMyTurn = isMe && G.currentTurn === ME.seatIdx;
+  const wEl = document.getElementById('waiting');
+  if (isMe && G.phase !== 'pre-deal' && G.phase !== 'showdown' && !p?.folded && !isMyTurn) {
+    document.getElementById('waitMsg').textContent = 'Waiting for other players…';
+    wEl.classList.add('on');
+    setTimeout(()=>wEl.classList.remove('on'), 1200); // brief flash then hide
+  }
+}
+
+// Host view: ALWAYS shows all cards face-up
+function renderHostView() {
+  if (ME.role !== 'host') return;
+  const hov = document.getElementById('hovw'); hov.innerHTML = '';
+  G.players.forEach((p,i) => {
+    const d = document.createElement('div');
+    d.className = 'ppeek' + (p.folded?' fld':'');
+    const top = document.createElement('div'); top.className='pp-top';
+    const nm = document.createElement('div'); nm.className='pp-nm';
+    nm.textContent = `${p.emoji} ${p.name||'Seat '+(i+1)}`;
+    const ch = document.createElement('div'); ch.className='pp-ch';
+    ch.textContent = `🪙${p.chips}`;
+    top.appendChild(nm); top.appendChild(ch);
+    const pc = document.createElement('div'); pc.className='pp-cc';
+    if (p.cards) p.cards.forEach(c => pc.appendChild(mkCard(c, false, 'csm')));
+    const ph = document.createElement('div'); ph.className='pp-hnd';
+    if (p.cards && p.cards.length)
+      ph.textContent = p.folded ? '(folded)' : hName([...p.cards,...(G.community||[])]);
+    d.appendChild(top); d.appendChild(pc); d.appendChild(ph);
+    hov.appendChild(d);
+  });
+}
+
+function renderLog() {
+  const la = document.getElementById('la');
+  const entries = (G.log||[]).slice().reverse();
+  la.innerHTML = entries.map(e =>
+    `<div class="le${e.hi?' hi':''}">${e.msg}</div>`
+  ).join('');
+}
+
+// ── WINNER OVERLAY ──────────────────────────────────────────────────
+function showWinner(w) {
+  if (!w) return;
+  document.getElementById('wnm').textContent = w.emoji + ' ' + w.name;
+  document.getElementById('whnd').textContent = w.hand;
+  document.getElementById('wpot').textContent = `+ ${(w.pot||0).toLocaleString()} chips`;
+  const wcc = document.getElementById('wcc'); wcc.innerHTML = '';
+  if (w.cards) w.cards.forEach(c => wcc.appendChild(mkCard(c, false, 'cmd')));
+  document.getElementById('wo').classList.add('on');
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════════════════
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function addLog(state, msg, hi=false) {
+  if (!state.log) state.log = [];
+  state.log.push({ msg, hi, ts: Date.now() });
+  if (state.log.length > 60) state.log = state.log.slice(-60);
+}
+
+function toast(m) {
+  const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'),2200);
+}
+
+function randId() {
+  return Math.random().toString(36).slice(2,8).toUpperCase();
+}
+
+function firstActive(state, start) {
+  let i=start, l=0;
+  while((state.players[i].folded||state.players[i].allIn)&&l<state.numPlayers)
+    {i=(i+1)%state.numPlayers;l++;}
+  return i;
+}
+
+// ── CARD BUILDER ─────────────────────────────────────────────────────
+function mkCard(card, fd=false, sz='cmd') {
+  const e = document.createElement('div');
+  e.className=`card ${sz}`+(fd?' fd':'')+((!fd&&RED.has(card.s))?' rs':(!fd?' bs':''));
+  if(!fd) e.innerHTML=`<div class="cc"><div class="rv">${card.r}</div><div class="sv">${card.s}</div></div><div class="cm">${card.s}</div>`;
+  return e;
+}
+
+// ── DECK ─────────────────────────────────────────────────────────────
+function buildDeck(){const d=[];for(const s of SUITS)for(const r of RANKS)d.push({r,s});return d;}
+function shuffle(d){for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
+
+// ── HAND EVAL ────────────────────────────────────────────────────────
+function cv(r){return RANKS.indexOf(r);}
+function hScore(cards){if(cards.length<2)return 0;return sH(b5(cards));}
+function hName(cards){if(cards.length<2)return'—';return HNAMES[Math.min(Math.floor(sH(b5(cards))/1e8),9)]||'High Card';}
+function b5(cards){
+  if(cards.length<=5)return cards;
+  let b=null,bs=-1;
+  combos(cards,5).forEach(c=>{const s=sH(c);if(s>bs){bs=s;b=c;}});return b;
+}
+function combos(a,k){
+  if(k===a.length)return[a];if(k===1)return a.map(x=>[x]);
+  const r=[];for(let i=0;i<=a.length-k;i++){combos(a.slice(i+1),k-1).forEach(c=>r.push([a[i],...c]));}return r;
+}
+function sH(cards){
+  const vs=cards.map(c=>cv(c.r)).sort((a,b)=>b-a);
+  const ss=cards.map(c=>c.s);
+  const fl=new Set(ss).size===1,st=isSt(vs);
+  const cnt={};vs.forEach(v=>cnt[v]=(cnt[v]||0)+1);
+  const fr=Object.entries(cnt).map(([v,c])=>({v:+v,c})).sort((a,b)=>b.c-a.c||b.v-a.v);
+  const[f1,f2]=fr;let tier=0,tb=0;
+  if(fl&&st){tier=vs[0]===12&&vs[1]===11?9:8;tb=vs[0];}
+  else if(f1.c===4){tier=7;tb=f1.v*100+(f2?.v||0);}
+  else if(f1.c===3&&f2?.c===2){tier=6;tb=f1.v*100+f2.v;}
+  else if(fl){tier=5;tb=vs.reduce((a,v,i)=>a+v*Math.pow(100,4-i),0);}
+  else if(st){tier=4;tb=vs[0];}
+  else if(f1.c===3){tier=3;tb=f1.v*1e4;}
+  else if(f1.c===2&&f2?.c===2){tier=2;tb=Math.max(f1.v,f2.v)*1e4+Math.min(f1.v,f2.v)*100;}
+  else if(f1.c===2){tier=1;tb=f1.v*1e4;}
+  else{tier=0;tb=vs[0]*1e8;}
+  return tier*1e8+tb;
+}
+function isSt(vs){
+  for(let i=0;i<4;i++)if(vs[i]-vs[i+1]!==1){
+    if(JSON.stringify(vs)===JSON.stringify([12,3,2,1,0]))return true;return false;
+  }return true;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "pokernight",
+  "version": "1.0.0",
+  "description": "Real-time private poker for up to 4 players",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.17.0"
+  }
+}
